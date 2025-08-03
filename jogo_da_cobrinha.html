@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jogo da Cobrinha</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            color: white;
+        }
+
+        h1 {
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            margin-bottom: 20px;
+        }
+
+        .game-info {
+            display: flex;
+            gap: 30px;
+            margin-bottom: 20px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .score-box {
+            background: rgba(255,255,255,0.2);
+            padding: 10px 20px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+
+        .game-container {
+            background: rgba(0,0,0,0.8);
+            border: 4px solid #fff;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+
+        #gameCanvas {
+            background: #000;
+            border: 2px solid #333;
+            display: block;
+        }
+
+        .controls {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #4CAF50, #66BB6A);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            margin: 5px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.4);
+            transition: all 0.3s ease;
+        }
+
+        .btn:hover {
+            background: linear-gradient(45deg, #66BB6A, #81C784);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(76, 175, 80, 0.6);
+        }
+
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            display: none;
+            border: 3px solid #ff4444;
+        }
+
+        .instructions {
+            margin-top: 20px;
+            background: rgba(255,255,255,0.1);
+            padding: 15px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            max-width: 400px;
+        }
+
+        .footer {
+            margin-top: 30px;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            background: rgba(255,255,255,0.1);
+            padding: 10px 20px;
+            border-radius: 25px;
+            backdrop-filter: blur(10px);
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { box-shadow: 0 0 10px rgba(255,255,255,0.3); }
+            to { box-shadow: 0 0 20px rgba(255,255,255,0.6); }
+        }
+
+        .speed-controls {
+            margin: 20px 0;
+            color: white;
+            background: rgba(255,255,255,0.1);
+            padding: 15px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+
+        .speed-btn {
+            background: linear-gradient(45deg, #FF9800, #FF5722);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            margin: 5px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            box-shadow: 0 3px 10px rgba(255, 152, 0, 0.4);
+            transition: all 0.3s ease;
+        }
+
+        .speed-btn:hover {
+            background: linear-gradient(45deg, #FFB74D, #FF7043);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 15px rgba(255, 152, 0, 0.6);
+        }
+
+        .speed-btn.active {
+            background: linear-gradient(45deg, #4CAF50, #66BB6A);
+            box-shadow: 0 3px 10px rgba(76, 175, 80, 0.6);
+        }
+    </style>
+</head>
+<body>
+    <h1>🐍 Jogo da Cobrinha 🐍</h1>
+    
+    <div class="game-info">
+        <div class="score-box">
+            Pontuação: <span id="score">0</span>
+        </div>
+        <div class="score-box">
+            Recorde: <span id="highScore">0</span>
+        </div>
+    </div>
+
+    <div class="game-container">
+        <canvas id="gameCanvas" width="400" height="400"></canvas>
+        
+        <div class="game-over" id="gameOver">
+            <h2>🎮 Game Over! 🎮</h2>
+            <p>Sua pontuação: <span id="finalScore">0</span></p>
+            <button class="btn" onclick="restartGame()">Jogar Novamente</button>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button class="btn" onclick="startGame()">Iniciar Jogo</button>
+        <button class="btn" onclick="pauseGame()">Pausar</button>
+        <button class="btn" onclick="restartGame()">Reiniciar</button>
+    </div>
+
+    <div class="instructions">
+        <strong>Como jogar:</strong><br>
+        🎯 Use as setas do teclado ou WASD para mover<br>
+        🍎 Coma as frutas vermelhas para crescer<br>
+        ⚠️ Não bata nas paredes ou em si mesmo<br>
+        🏆 Tente fazer a maior pontuação possível!
+    </div>
+
+    <div class="speed-controls">
+        <strong>Velocidade:</strong><br>
+        <button class="speed-btn" onclick="setSpeed('slow')">🐌 Lenta</button>
+        <button class="speed-btn" onclick="setSpeed('normal')">🚶 Normal</button>
+        <button class="speed-btn" onclick="setSpeed('fast')">🏃 Rápida</button>
+    </div>
+
+    <div class="footer">
+        🤖 Esse projeto foi criado com AMAZON Q! 🚀
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+        const highScoreElement = document.getElementById('highScore');
+        const gameOverElement = document.getElementById('gameOver');
+        const finalScoreElement = document.getElementById('finalScore');
+
+        // Configurações do jogo
+        const gridSize = 20;
+        const tileCount = canvas.width / gridSize;
+
+        let snake = [
+            {x: 10, y: 10}
+        ];
+        let food = {};
+        let dx = 0;
+        let dy = 0;
+        let score = 0;
+        let highScore = localStorage.getItem('snakeHighScore') || 0;
+        let gameRunning = false;
+        let gameLoop;
+        let gameSpeed = 150; // Velocidade padrão
+
+        highScoreElement.textContent = highScore;
+
+        function randomFood() {
+            food = {
+                x: Math.floor(Math.random() * tileCount),
+                y: Math.floor(Math.random() * tileCount)
+            };
+        }
+
+        function drawGame() {
+            // Limpar canvas
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Desenhar grade
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= tileCount; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * gridSize, 0);
+                ctx.lineTo(i * gridSize, canvas.height);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(0, i * gridSize);
+                ctx.lineTo(canvas.width, i * gridSize);
+                ctx.stroke();
+            }
+
+            // Desenhar cobra como pontos circulares
+            snake.forEach((segment, index) => {
+                const x = segment.x * gridSize + gridSize/2;
+                const y = segment.y * gridSize + gridSize/2;
+                const radius = (gridSize - 4) / 2;
+                
+                if (index === 0) {
+                    // Cabeça da cobra
+                    ctx.fillStyle = '#4CAF50';
+                    ctx.beginPath();
+                    ctx.arc(x, y, radius, 0, 2 * Math.PI);
+                    ctx.fill();
+                    
+                    // Olhos
+                    ctx.fillStyle = '#000';
+                    ctx.beginPath();
+                    ctx.arc(x - 3, y - 2, 1.5, 0, 2 * Math.PI);
+                    ctx.arc(x + 3, y - 2, 1.5, 0, 2 * Math.PI);
+                    ctx.fill();
+                } else {
+                    // Corpo da cobra
+                    ctx.fillStyle = '#66BB6A';
+                    ctx.beginPath();
+                    ctx.arc(x, y, radius, 0, 2 * Math.PI);
+                    ctx.fill();
+                }
+            });
+
+            // Desenhar comida como ponto vermelho
+            const foodX = food.x * gridSize + gridSize/2;
+            const foodY = food.y * gridSize + gridSize/2;
+            const foodRadius = (gridSize - 4) / 2;
+            
+            ctx.fillStyle = '#ff4444';
+            ctx.beginPath();
+            ctx.arc(foodX, foodY, foodRadius, 0, 2 * Math.PI);
+            ctx.fill();
+        }
+
+        function moveSnake() {
+            const head = {x: snake[0].x + dx, y: snake[0].y + dy};
+
+            // Verificar colisão com paredes
+            if (head.x < 0 || head.x >= tileCount || head.y < 0 || head.y >= tileCount) {
+                gameOver();
+                return;
+            }
+
+            // Verificar colisão com o próprio corpo
+            for (let segment of snake) {
+                if (head.x === segment.x && head.y === segment.y) {
+                    gameOver();
+                    return;
+                }
+            }
+
+            snake.unshift(head);
+
+            // Verificar se comeu a comida
+            if (head.x === food.x && head.y === food.y) {
+                score += 10;
+                scoreElement.textContent = score;
+                randomFood();
+            } else {
+                snake.pop();
+            }
+        }
+
+        function gameOver() {
+            gameRunning = false;
+            clearInterval(gameLoop);
+            
+            if (score > highScore) {
+                highScore = score;
+                highScoreElement.textContent = highScore;
+                localStorage.setItem('snakeHighScore', highScore);
+            }
+            
+            finalScoreElement.textContent = score;
+            gameOverElement.style.display = 'block';
+        }
+
+        function startGame() {
+            if (gameRunning) return;
+            
+            gameRunning = true;
+            gameOverElement.style.display = 'none';
+            
+            // Reset do jogo
+            snake = [{x: 10, y: 10}];
+            dx = 1; // Começa movendo para a direita
+            dy = 0;
+            score = 0;
+            scoreElement.textContent = score;
+            
+            randomFood();
+            
+            gameLoop = setInterval(() => {
+                moveSnake();
+                drawGame();
+            }, gameSpeed);
+        }
+
+        function pauseGame() {
+            if (gameRunning) {
+                gameRunning = false;
+                clearInterval(gameLoop);
+            } else if (snake.length > 0) {
+                startGame();
+            }
+        }
+
+        function restartGame() {
+            gameRunning = false;
+            clearInterval(gameLoop);
+            gameOverElement.style.display = 'none';
+            startGame();
+        }
+
+        // Controles do teclado
+        document.addEventListener('keydown', (e) => {
+            if (!gameRunning) return;
+
+            switch(e.key) {
+                case 'ArrowUp':
+                case 'w':
+                case 'W':
+                    if (dy !== 1) {
+                        dx = 0;
+                        dy = -1;
+                    }
+                    break;
+                case 'ArrowDown':
+                case 's':
+                case 'S':
+                    if (dy !== -1) {
+                        dx = 0;
+                        dy = 1;
+                    }
+                    break;
+                case 'ArrowLeft':
+                case 'a':
+                case 'A':
+                    if (dx !== 1) {
+                        dx = -1;
+                        dy = 0;
+                    }
+                    break;
+                case 'ArrowRight':
+                case 'd':
+                case 'D':
+                    if (dx !== -1) {
+                        dx = 1;
+                        dy = 0;
+                    }
+                    break;
+            }
+        });
+
+        // Polyfill para roundRect (compatibilidade)
+        if (!CanvasRenderingContext2D.prototype.roundRect) {
+            CanvasRenderingContext2D.prototype.roundRect = function(x, y, width, height, radius) {
+                this.beginPath();
+                this.moveTo(x + radius, y);
+                this.lineTo(x + width - radius, y);
+                this.quadraticCurveTo(x + width, y, x + width, y + radius);
+                this.lineTo(x + width, y + height - radius);
+                this.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+                this.lineTo(x + radius, y + height);
+                this.quadraticCurveTo(x, y + height, x, y + height - radius);
+                this.lineTo(x, y + radius);
+                this.quadraticCurveTo(x, y, x + radius, y);
+                this.closePath();
+            };
+        }
+        
+        function setSpeed(speed) {
+            // Remover classe active de todos os botões
+            document.querySelectorAll('.speed-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // Definir nova velocidade
+            switch(speed) {
+                case 'slow':
+                    gameSpeed = 250;
+                    break;
+                case 'normal':
+                    gameSpeed = 150;
+                    break;
+                case 'fast':
+                    gameSpeed = 80;
+                    break;
+            }
+            
+            // Adicionar classe active ao botão clicado
+            event.target.classList.add('active');
+            
+            // Se o jogo estiver rodando, reiniciar com nova velocidade
+            if (gameRunning) {
+                clearInterval(gameLoop);
+                gameLoop = setInterval(() => {
+                    moveSnake();
+                    drawGame();
+                }, gameSpeed);
+            }
+        }
+        
+        // Desenhar estado inicial
+        randomFood();
+        drawGame();
+        
+        // Definir velocidade normal como ativa por padrão
+        document.addEventListener('DOMContentLoaded', () => {
+            document.querySelector('.speed-btn:nth-child(3)').classList.add('active');
+        });
+    </script>
+</body>
+</html>
